@@ -1,9 +1,10 @@
 import cv2
 import sys
 import time
+from pose_tracker import PoseTracker
 
 def main():
-    print("Initializing camera...")
+    print("Initializing camera and pose tracker...")
     
     cap = cv2.VideoCapture(0)
     
@@ -14,6 +15,9 @@ def main():
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     cap.set(cv2.CAP_PROP_FPS, 30)
+    
+    # Initialize pose tracker
+    pose_tracker = PoseTracker()
     
     # Use standard dimensions that work reliably
     width = 640
@@ -30,10 +34,10 @@ def main():
         cap.release()
         return
     
-    print("Camera opened successfully!")
+    print("Camera and pose tracker initialized successfully!")
     print("Recording will start in 3 seconds...")
     time.sleep(3)
-    print("Recording started! Move around for 10 seconds...")
+    print("Recording started! Move around for 10 seconds to see skeletal tracking...")
     
     start_time = time.time()
     recording_duration = 10
@@ -45,10 +49,15 @@ def main():
             print("Error: Could not read frame")
             break
         
+        # Process frame for pose tracking
+        annotated_frame, pose_detected = pose_tracker.process_frame(frame)
+        
         # Resize frame to match video writer dimensions
-        frame_resized = cv2.resize(frame, (width, height))
+        frame_resized = cv2.resize(annotated_frame, (width, height))
         out.write(frame_resized)
-        cv2.imshow('Recording...', frame)
+        
+        # Show live preview with skeletal tracking
+        cv2.imshow('Skeletal Tracking - Recording...', annotated_frame)
         
         elapsed_time = time.time() - start_time
         if elapsed_time >= recording_duration:
@@ -61,8 +70,9 @@ def main():
     
     cap.release()
     out.release()
+    pose_tracker.close()
     cv2.destroyAllWindows()
-    print(f"Video saved as 'output.avi' in the current directory")
+    print(f"Video with skeletal tracking saved as 'output.avi' in the current directory")
 
 if __name__ == "__main__":
     main()
